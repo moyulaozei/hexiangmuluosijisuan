@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>木箱合箱木螺丝数量计算器</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#f0f4f8; margin:0; padding:24px; color:#1f2937; }
+  .card { max-width:760px; margin:0 auto; background:#fff; border-radius:14px; padding:28px 32px; box-shadow:0 2px 14px rgba(0,0,0,.08); }
+  h1 { font-size:21px; margin:0 0 4px; }
+  .sub { color:#6b7280; font-size:13px; margin-bottom:22px; line-height:1.6; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+  .full { grid-column:1 / -1; }
+  label { display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:5px; }
+  input { width:100%; padding:9px 10px; font-size:15px; border:1px solid #d1d5db; border-radius:8px; }
+  input:focus { outline:2px solid #3b82f6; border-color:transparent; }
+  .btn { margin-top:20px; background:#2563eb; color:#fff; border:0; padding:12px; border-radius:8px; font-size:15px; cursor:pointer; width:100%; }
+  .btn:hover { background:#1d4ed8; }
+  .res { display:none; margin-top:20px; background:#f8fafc; border:1px solid #e5e7eb; border-radius:10px; padding:16px 20px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:8px 10px; border-bottom:1px solid #eef2f7; text-align:left; }
+  th { color:#6b7280; font-size:12px; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .big { font-size:16px; font-weight:700; color:#2563eb; }
+  .tip { font-size:12px; color:#6b7280; margin-top:14px; line-height:1.7; }
+  .note { margin-top:18px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 14px; font-size:12px; color:#1e40af; line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>📦 木箱合箱木螺丝数量计算器</h1>
+  <div class="sub">方案B：面板与筋用钉/码钉预装，木螺丝仅用于 <b>合箱连接 + 内部固定块</b>。<br>托盘用 M8 螺栓，不占木螺丝。</div>
+
+  <div class="grid">
+    <div><label>外径 长 L（mm）</label><input type="number" id="L" value="1500"></div>
+    <div><label>外径 宽 W（mm）</label><input type="number" id="W" value="850"></div>
+    <div class="full"><label>外径 高 H（mm）</label><input type="number" id="H" value="1120"></div>
+    <div><label>水平螺丝间距（侧/端板、顶盖，mm）</label><input type="number" id="spH" value="250"></div>
+    <div><label>垂直螺丝间距（四角竖缝，mm）</label><input type="number" id="spV" value="300"></div>
+    <div><label>挡木类：块数 × 每块螺丝数</label><input type="text" id="b1" value="10×2"></div>
+    <div><label>压木类：块数 × 每块螺丝数</label><input type="text" id="b2" value="4×4"></div>
+    <div class="full"><label>备品率（%）</label><input type="number" id="extra" value="10"></div>
+  </div>
+
+  <button class="btn" onclick="calc()">计 算</button>
+
+  <div class="res" id="res"></div>
+
+  <div class="note">
+    📌 计算逻辑：<br>
+    ① 四角竖缝 = 4角 × ⌈H÷垂直间距⌉（每角至少2个）<br>
+    ② 侧板→托盘 = 2边 × ⌈L÷水平间距⌉（每边至少2个）<br>
+    ③ 端板→托盘 = 2边 × ⌈W÷水平间距⌉（每边至少2个）<br>
+    ④ 顶盖→箱体 = ⌈2(L+W)÷水平间距⌉（至少4个）<br>
+    ⑤ 内部固定块 = 挡木类 + 压木类（块数×每块螺丝）<br>
+    合计 = ①+②+③+④+⑤，再按备品率上浮取整 = 建议采购量。
+  </div>
+</div>
+
+<script>
+function parseBlock(s){
+  var parts = String(s).replace(/[×xX*]/g,'×').split('×');
+  var qty = parseInt(parts[0]) || 0;
+  var per = parseInt(parts[1]) || 0;
+  return qty * per;
+}
+function calc(){
+  var L = +document.getElementById('L').value || 0;
+  var W = +document.getElementById('W').value || 0;
+  var H = +document.getElementById('H').value || 0;
+  var spH = +document.getElementById('spH').value || 250;
+  var spV = +document.getElementById('spV').value || 300;
+  var extra = (+document.getElementById('extra').value || 10) / 100;
+
+  if(L<=0 || W<=0 || H<=0){ alert('请输入有效的外径尺寸'); return; }
+
+  var corner   = 4 * Math.max(2, Math.ceil(H / spV));
+  var sidePal  = 2 * Math.max(2, Math.ceil(L / spH));
+  var endPal   = 2 * Math.max(2, Math.ceil(W / spH));
+  var cover    = Math.max(4, Math.ceil(2 * (L + W) / spH));
+  var blocks   = parseBlock(document.getElementById('b1').value) + parseBlock(document.getElementById('b2').valueNanumeric);
+  var sum      = corner + sidePal + endPal + cover + blocks;
+  var purchase = Math.ceil(sum * (1 + extra));
+
+  var rows = [
+    ['① 四角竖缝连接（4角 × ⌈'+H+'÷'+spV+'⌉）', corner],
+    ['② 侧板→托盘（2边 × ⌈'+L+'÷'+spH+'⌉）', sidePal],
+    ['③ 端板→托盘（2边 × ⌈'+W+'÷'+spH+'⌉）', endPal],
+    ['④ 顶盖→箱体（⌈2×('+L+'+'+W+')÷'+spH+'⌉）', cover],
+    ['⑤ 内部挡木/压木固定', blocks]
+  ];
+  var html = '<table><tr><th>项目</th><th class="num">数量（个）</th></tr>';
+  rows.forEach(function(r){
+    html += '<tr><td>'+r[0]+'</td><td class="num">'+r[1]+'</td></tr>';
+  });
+  html += '<tr><td><b>合箱螺丝合计</b></td><td class="num big">'+sum+'</td></tr>';
+  html += '<tr><td>加备品 '+Math.round(extra*100)+'% 后</td><td class="num big">'+purchase+'</td></tr>';
+  html += '</table>';
+  html += '<div class="tip">外径：'+L+' × '+W+' × '+H+' mm　|　水平间距 '+spH+' mm　|　垂直间距 '+spV+' mm</div>';
+  document.getElementById('res').innerHTML = html;
+  document.getElementById('res').style.display = 'block';
+}
+</script>
+</body>
+</html>
